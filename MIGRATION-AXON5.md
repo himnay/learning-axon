@@ -11,7 +11,8 @@ rewriting the saga service and replacing the transport, not bumping a version.
 > GA). The 2026-09-24 version said the migration was blocked only by the AMQP extension (incomplete: see the
 > feature table below).
 
-## <span style="color:hsl(198,80%,58%)">What does Axon 5 no longer have that this repository uses?</span>
+<a id="what-does-axon-5-no-longer-have-that-this-repository-uses"></a>
+## <span style="color:hsl(198,80%,58%)"><a name="h-00-what-does-axon-5-no-longer-have-that-this-repository-uses"><img src="images/icons/heading/MIGRATION-AXON5/00-what-does-axon-5-no-longer-have-that-this-repository-uses.svg" height="36" align="middle" alt="What does Axon 5 no longer have that this repository uses?"></a></span>
 
 | This repository (Axon 4)                                                                               | Axon Framework 5.3.2                                                                                                                                                                                                                                                                     |
 |--------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -22,7 +23,8 @@ rewriting the saga service and replacing the transport, not bumping a version.
 | Snapshots through `EventCountSnapshotTriggerDefinition`                                                | Restored in 5.1, but "no longer centered around `SnapshotTriggerDefinition`"                                                                                                                                                                                                             |
 | `org.axonframework:axon-server-connector` (excluded here, but the way to run the saga across services) | Moved to the commercial Axoniq Framework as `io.axoniq.framework:axon-server-connector`                                                                                                                                                                                                  |
 
-## <span style="color:hsl(335,80%,58%)">What was checked on Maven Central?</span>
+<a id="what-was-checked-on-maven-central"></a>
+## <span style="color:hsl(335,80%,58%)"><a name="h-00-what-was-checked-on-maven-central"><img src="images/icons/heading/MIGRATION-AXON5/00-what-was-checked-on-maven-central.svg" height="36" align="middle" alt="What was checked on Maven Central?"></a></span>
 
 Read `maven-metadata.xml` on `repo1.maven.org` for every coordinate involved:
 
@@ -35,7 +37,8 @@ Read `maven-metadata.xml` on `repo1.maven.org` for every coordinate involved:
 | `org.axonframework:axon-spring-boot-starter`                                 | 4.13.2                              | `5.0.0-preview` (dead end) | Old coordinate; use the extensions one for 5.x |
 | `org.axonframework.extensions.amqp:axon-amqp`                                | **4.12.0**                          | *(none)*                   | **Blocker** — no 5.x                           |
 
-## <span style="color:hsl(113,80%,58%)">What would the migration take?</span>
+<a id="what-would-the-migration-take"></a>
+## <span style="color:hsl(113,80%,58%)"><a name="h-00-what-would-the-migration-take"><img src="images/icons/heading/MIGRATION-AXON5/00-what-would-the-migration-take.svg" height="36" align="middle" alt="What would the migration take?"></a></span>
 
 <ul>
 
@@ -50,7 +53,8 @@ Read `maven-metadata.xml` on `repo1.maven.org` for every coordinate involved:
 
 </ul>
 
-## <span style="color:hsl(250,80%,58%)">What was the "Spring Boot 4 incompatibility" — and is it fixed?</span>
+<a id="what-was-the-spring-boot-4-incompatibility--and-is-it-fixed"></a>
+## <span style="color:hsl(250,80%,58%)"><a name="h-00-what-was-the-spring-boot-4-incompatibility-and-is-it-fixed"><img src="images/icons/heading/MIGRATION-AXON5/00-what-was-the-spring-boot-4-incompatibility-and-is-it-fixed.svg" height="36" align="middle" alt="What was the &quot;Spring Boot 4 incompatibility&quot; — and is it fixed?"></a></span>
 
 The integration tests used to be `@Disabled`, blaming an Axon 4 `javax.persistence` vs Boot 4
 `jakarta.persistence` mismatch. **That rationale was false** — Axon 4.13 is Jakarta-based. The services
@@ -65,7 +69,8 @@ failed to start, or silently misbehaved, for unrelated reasons, all fixed withou
 | `ForbiddenClassException` reading events (tests only)                        | Test profile used XStream, whose allow-list rejects domain classes                                                                                       | Test profile uses Jackson, like main                                                                            |
 | Command service never published an event to RabbitMQ (found 2026-09-28)      | `axon-amqp` 4.12's `@AutoConfigureAfter` names Boot 3's `RabbitAutoConfiguration` package, so its `@ConditionalOnBean(ConnectionFactory)` runs too early | `AmqpPublisherConfig` declares the `SpringAMQPPublisher`; both services declare the exchange, queue and binding |
 
-## <span style="color:hsl(28,80%,58%)">Recommendation</span>
+<a id="recommendation"></a>
+## <span style="color:hsl(28,80%,58%)"><a name="h-00-recommendation"><img src="images/icons/heading/MIGRATION-AXON5/00-recommendation.svg" height="36" align="middle" alt="Recommendation"></a></span>
 
 1. **Keep Axon 4.13.x** — maintained and, as shown above, working on Boot 4 and Java 27.
 2. Re-evaluate when `axon-legacy` ships (announced for 5.4.0) and there is a transport story for 5.x
@@ -73,7 +78,8 @@ failed to start, or silently misbehaved, for unrelated reasons, all fixed withou
 3. To move to Axon 5 sooner, budget for the saga, deadline and scatter-gather rewrites above, not only
    for the transport.
 
-## <span style="color:hsl(165,80%,58%)">Further reading</span>
+<a id="further-reading"></a>
+## <span style="color:hsl(165,80%,58%)"><a name="h-00-further-reading"><img src="images/icons/heading/MIGRATION-AXON5/00-further-reading.svg" height="36" align="middle" alt="Further reading"></a></span>
 
 - [Axon Framework 5 Migration Guide](https://docs.axoniq.io/axon-framework-reference/5.0/migration/)
 - [Prerequisites and system requirements](https://docs.axoniq.io/axon-framework-reference/5.0/migration/prerequisites/)

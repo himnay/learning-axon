@@ -8,7 +8,8 @@ This document is a deep dive into **how** and **why** the code is built the way 
 
 ---
 
-## <span style="color:hsl(299,80%,58%)">Table of Contents</span>
+<a id="table-of-contents"></a>
+## <span style="color:hsl(299,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of Contents"></a></span>
 
 1. 💡 [Why CQRS and Event Sourcing?](#why-cqrs-and-event-sourcing)
 2. 🏗️ [Component Architecture](#component-architecture)
@@ -31,7 +32,7 @@ This document is a deep dive into **how** and **why** the code is built the way 
 ---
 
 <a id="why-cqrs-and-event-sourcing"></a>
-## <span style="color:hsl(76,80%,58%)">1. 💡 Why CQRS and Event Sourcing?</span>
+## <span style="color:hsl(76,80%,58%)">1. 💡 <a name="h-01-why-cqrs-and-event-sourcing"><img src="images/icons/heading/README/01-why-cqrs-and-event-sourcing.svg" height="36" align="middle" alt="Why CQRS and Event Sourcing?"></a></span>
 
 ### <span style="color:hsl(214,80%,58%)">CQRS: splitting reads from writes</span>
 
@@ -69,7 +70,7 @@ Why pair the two patterns? Event Sourcing gives CQRS's write side a complete, re
 ---
 
 <a id="component-architecture"></a>
-## <span style="color:hsl(129,80%,58%)">2. 🏗️ Component Architecture</span>
+## <span style="color:hsl(129,80%,58%)">2. 🏗️ <a name="h-02-component-architecture"><img src="images/icons/heading/README/02-component-architecture.svg" height="36" align="middle" alt="Component Architecture"></a></span>
 
 Five Spring Boot services plus one shared library, wired through Axon's command/query gateways in-process and through RabbitMQ across process boundaries:
 
@@ -133,7 +134,7 @@ Two things are worth noting about the topology:
 ---
 
 <a id="the-command-side--aggregates-and-event-sourcing"></a>
-## <span style="color:hsl(266,80%,58%)">3. 🔹 The Command Side — Aggregates and Event Sourcing</span>
+## <span style="color:hsl(266,80%,58%)">3. 🔹 <a name="h-03-the-command-side-aggregates-and-event-sourcing"><img src="images/icons/heading/README/03-the-command-side-aggregates-and-event-sourcing.svg" height="36" align="middle" alt="The Command Side — Aggregates and Event Sourcing"></a></span>
 
 ### <span style="color:hsl(44,80%,58%)">What an Axon Aggregate is</span>
 
@@ -320,7 +321,7 @@ Setting `failure = true` and restarting the service causes the event-sourcing ha
 ---
 
 <a id="the-query-side--projections-and-read-models"></a>
-## <span style="color:hsl(149,80%,58%)">4. 🤖 The Query Side — Projections and Read Models</span>
+## <span style="color:hsl(149,80%,58%)">4. 🤖 <a name="h-04-the-query-side-projections-and-read-models"><img src="images/icons/heading/README/04-the-query-side-projections-and-read-models.svg" height="36" align="middle" alt="The Query Side — Projections and Read Models"></a></span>
 
 `axon-query-service` never touches `AccountAggregate` and has no event store of its own. Its entire job is to listen to the same domain events the command side publishes and fold them into a plain JPA table (`account_details`, mapped by `AccountEntity`) that is convenient to query — the textbook definition of a CQRS **projection**.
 
@@ -400,7 +401,7 @@ A fourth path, `GET /bank-accounts/{accountId}`, bypasses Axon's query bus entir
 ---
 
 <a id="the-saga--orchestrating-a-multi-step-business-process"></a>
-## <span style="color:hsl(116,80%,58%)">5. 🔀 The Saga — Orchestrating a Multi-Step Business Process</span>
+## <span style="color:hsl(116,80%,58%)">5. 🔀 <a name="h-05-the-saga-orchestrating-a-multi-step-business-process"><img src="images/icons/heading/README/05-the-saga-orchestrating-a-multi-step-business-process.svg" height="36" align="middle" alt="The Saga — Orchestrating a Multi-Step Business Process"></a></span>
 
 ### <span style="color:hsl(254,80%,58%)">What a Saga is, and why aggregates alone aren't enough</span>
 
@@ -481,7 +482,7 @@ Notice what does *not* happen anywhere in this flow: there is no distributed loc
 ---
 
 <a id="axon-shared--the-contract-between-services"></a>
-## <span style="color:hsl(84,80%,58%)">6. 🌐 axon-shared — The Contract Between Services</span>
+## <span style="color:hsl(84,80%,58%)">6. 🌐 <a name="h-06-axon-shared-the-contract-between-services"><img src="images/icons/heading/README/06-axon-shared-the-contract-between-services.svg" height="36" align="middle" alt="axon-shared — The Contract Between Services"></a></span>
 
 Every service above depends on `axon-shared` (a plain library JAR — its Spring Boot Maven plugin repackage step is explicitly skipped, since it's a dependency, not a runnable service). It contains **no business logic**, only the message vocabulary that lets independently-deployed services agree on what a `CreateAccountCommand` or a `MoneyCreditedEvent` looks like on the wire:
 
@@ -500,7 +501,7 @@ Because commands and events are serialized (Jackson) and sent across process bou
 ---
 
 <a id="modules"></a>
-## <span style="color:hsl(221,80%,58%)">7. 🏗️ Modules</span>
+## <span style="color:hsl(221,80%,58%)">7. 🏗️ <a name="h-07-modules"><img src="images/icons/heading/README/07-modules.svg" height="36" align="middle" alt="Modules"></a></span>
 
 | Module                     | Role                                                                                                  | Port |
 |----------------------------|-------------------------------------------------------------------------------------------------------|------|
@@ -514,7 +515,7 @@ Because commands and events are serialized (Jackson) and sent across process bou
 ---
 
 <a id="gof-design-patterns"></a>
-## <span style="color:hsl(359,80%,58%)">8. 🏗️ GoF Design Patterns</span>
+## <span style="color:hsl(359,80%,58%)">8. 🏗️ <a name="h-08-gof-design-patterns"><img src="images/icons/heading/README/08-gof-design-patterns.svg" height="36" align="middle" alt="GoF Design Patterns"></a></span>
 
 | Pattern                     | Category   | Where Used                                                                                                                                                                                      |
 |-----------------------------|------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -530,7 +531,7 @@ Because commands and events are serialized (Jackson) and sent across process bou
 ---
 
 <a id="tech-stack"></a>
-## <span style="color:hsl(136,80%,58%)">9. 🧰 Tech Stack</span>
+## <span style="color:hsl(136,80%,58%)">9. 🧰 <a name="h-09-tech-stack"><img src="images/icons/heading/README/09-tech-stack.svg" height="36" align="middle" alt="Tech Stack"></a></span>
 
 | Technology           | Version                     |
 |----------------------|-----------------------------|
@@ -550,7 +551,7 @@ Because commands and events are serialized (Jackson) and sent across process bou
 ---
 
 <a id="quick-start"></a>
-## <span style="color:hsl(274,80%,58%)">10. 🚀 Quick Start</span>
+## <span style="color:hsl(274,80%,58%)">10. 🚀 <a name="h-10-quick-start"><img src="images/icons/heading/README/10-quick-start.svg" height="36" align="middle" alt="Quick Start"></a></span>
 
 ### <span style="color:hsl(51,80%,50%)">1. Start Infrastructure (Docker)</span>
 
@@ -611,7 +612,7 @@ mvn test
 ---
 
 <a id="api-reference-command-service--port-8080"></a>
-## <span style="color:hsl(104,80%,58%)">11. 📚 API Reference (Command Service — port 8080)</span>
+## <span style="color:hsl(104,80%,58%)">11. 📚 <a name="h-11-api-reference-command-service-port-8080"><img src="images/icons/heading/README/11-api-reference-command-service-port-8080.svg" height="36" align="middle" alt="API Reference (Command Service — port 8080)"></a></span>
 
 ### <span style="color:hsl(241,80%,58%)">Create Account</span>
 ```http
@@ -715,7 +716,7 @@ Content-Type: application/json
 ---
 
 <a id="axon-concepts-demonstrated"></a>
-## <span style="color:hsl(91,80%,58%)">12. 💡 Axon Concepts Demonstrated</span>
+## <span style="color:hsl(91,80%,58%)">12. 💡 <a name="h-12-axon-concepts-demonstrated"><img src="images/icons/heading/README/12-axon-concepts-demonstrated.svg" height="36" align="middle" alt="Axon Concepts Demonstrated"></a></span>
 
 | Concept                            | Module                                        |
 |------------------------------------|-----------------------------------------------|
@@ -734,7 +735,7 @@ Content-Type: application/json
 ---
 
 <a id="monitoring"></a>
-## <span style="color:hsl(229,80%,58%)">13. 📈 Monitoring</span>
+## <span style="color:hsl(229,80%,58%)">13. 📈 <a name="h-13-monitoring"><img src="images/icons/heading/README/13-monitoring.svg" height="36" align="middle" alt="Monitoring"></a></span>
 
 | Service                   | URL                                  |
 |---------------------------|--------------------------------------|
@@ -750,7 +751,7 @@ All services expose `/actuator/prometheus` for Prometheus scraping.
 ---
 
 <a id="insomnia-collection"></a>
-## <span style="color:hsl(6,80%,58%)">14. 🤝 Insomnia Collection</span>
+## <span style="color:hsl(6,80%,58%)">14. 🤝 <a name="h-14-insomnia-collection"><img src="images/icons/heading/README/14-insomnia-collection.svg" height="36" align="middle" alt="Insomnia Collection"></a></span>
 
 <ul>
 
@@ -762,7 +763,7 @@ All services expose `/actuator/prometheus` for Prometheus scraping.
 ---
 
 <a id="best-practices-applied"></a>
-## <span style="color:hsl(144,80%,58%)">15. ✅ Best Practices Applied</span>
+## <span style="color:hsl(144,80%,58%)">15. ✅ <a name="h-15-best-practices-applied"><img src="images/icons/heading/README/15-best-practices-applied.svg" height="36" align="middle" alt="Best Practices Applied"></a></span>
 
 | Practice                   | Detail                                                                                                                                                                                                                                                                                                                                                                                                          |
 |----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -799,7 +800,7 @@ All services expose `/actuator/prometheus` for Prometheus scraping.
 ---
 
 <a id="testing-saga-rollback"></a>
-## <span style="color:hsl(59,80%,50%)">16. 🧪 Testing Saga Rollback</span>
+## <span style="color:hsl(59,80%,50%)">16. 🧪 <a name="h-16-testing-saga-rollback"><img src="images/icons/heading/README/16-testing-saga-rollback.svg" height="36" align="middle" alt="Testing Saga Rollback"></a></span>
 
 The rollback path is tested without any running service: `AccountManagementSagaOrchestratorTest.onChequeBookFailure_shouldCompensateBothSteps` makes `IssueChequeBookCommand` fail and checks that the saga then dispatches `CancelIssuedChequeBookCommand` and `CancelIssuedDebitCardCommand`:
 
@@ -824,7 +825,7 @@ private boolean failure = true; // simulate failure
 ---
 
 <a id="ecosystem-status"></a>
-## <span style="color:hsl(196,80%,58%)">17. 🏷️ Ecosystem status (September 2026)</span>
+## <span style="color:hsl(196,80%,58%)">17. 🏷️ <a name="h-17-ecosystem-status-september-2026"><img src="images/icons/heading/README/17-ecosystem-status-september-2026.svg" height="36" align="middle" alt="Ecosystem status (September 2026)"></a></span>
 
 <ul>
 
