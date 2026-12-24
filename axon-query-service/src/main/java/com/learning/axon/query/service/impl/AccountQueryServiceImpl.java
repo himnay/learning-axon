@@ -11,9 +11,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.NoSuchElementException;
 
-/**
- * GoF: Template Method — concrete query service implementation.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -35,7 +32,7 @@ public class AccountQueryServiceImpl implements AccountQueryService {
         return accountRepository.findById(query.accountNumber()).orElse(null);
     }
 
-    /** Returns the scatter gather query. */
+    /** First scatter-gather answer: the stored account. */
     @QueryHandler(queryName = "scatter-gather")
     public AccountEntity scatterGatherQuery(String accountId) {
         log.info("Scatter-gather query for [{}]", accountId);

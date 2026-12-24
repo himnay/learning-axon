@@ -16,7 +16,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * GoF: Template Method — concrete implementation that dispatches commands via CommandGateway.
  * GoF: Chain of Responsibility — CommandGateway → CommandBus → CommandHandler.
  */
 @Slf4j

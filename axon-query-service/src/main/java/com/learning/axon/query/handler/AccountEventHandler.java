@@ -9,12 +9,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.axonframework.config.ProcessingGroup;
 import org.axonframework.eventhandling.EventHandler;
-import org.axonframework.eventhandling.ResetHandler;
+import org.axonframework.eventhandling.SequenceNumber;
 import org.axonframework.queryhandling.QueryHandler;
 import org.axonframework.queryhandling.QueryUpdateEmitter;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * GoF: Observer — subscribes to domain events arriving via AMQP and maintains the read-model projection.
@@ -30,69 +32,72 @@ public class AccountEventHandler {
     private final AccountRepository accountRepository;
     private final QueryUpdateEmitter queryUpdateEmitter;
 
-    /** Handles the event. */
     @EventHandler
-    public void on(AccountCreatedEvent event) {
+    public void on(AccountCreatedEvent event, @SequenceNumber long sequenceNumber) {
         log.info("Handling AccountCreatedEvent [{}]", event);
-        AccountEntity entity = accountRepository.findById(event.getId())
-                .orElse(AccountEntity.builder().id(event.getId()).build());
-        entity.setAccountBalance(event.getAccountBalance());
-        entity.setCurrency(event.getCurrency());
-        entity.setStatus(event.getStatus());
-        accountRepository.save(entity);
-    }
-
-    /** Handles the event. */
-    @EventHandler
-    public void on(AccountActivatedEvent event) {
-        log.info("Handling AccountActivatedEvent [{}]", event);
-        AccountEntity entity = findOrThrow(event.getId());
-        entity.setStatus(event.getStatus());
-        if (event.getCurrency() != null) {
-            entity.setCurrency(event.getCurrency());
+        if (accountRepository.existsById(event.getId())) {
+            log.info("Account [{}] already exists: event skipped", event.getId());
+            return;
         }
-        accountRepository.save(entity);
+        accountRepository.save(AccountEntity.builder()
+                .id(event.getId())
+                .accountBalance(event.getAccountBalance())
+                .currency(event.getCurrency())
+                .status(event.getStatus())
+                .lastSequenceNumber(sequenceNumber)
+                .build());
     }
 
-    /** Handles the event. */
     @EventHandler
-    public void on(AccountHeldEvent event) {
+    public void on(AccountActivatedEvent event, @SequenceNumber long sequenceNumber) {
+        log.info("Handling AccountActivatedEvent [{}]", event);
+        update(event.getId(), sequenceNumber, account -> account.setStatus(event.getStatus()));
+    }
+
+    @EventHandler
+    public void on(AccountHeldEvent event, @SequenceNumber long sequenceNumber) {
         log.info("Handling AccountHeldEvent [{}]", event);
-        AccountEntity entity = findOrThrow(event.getId());
-        entity.setStatus(event.getStatus());
-        accountRepository.save(entity);
+        update(event.getId(), sequenceNumber, account -> account.setStatus(event.getStatus()));
     }
 
-    /** Handles the event. */
+    /** Also notifies the subscribers of {@code /notify/credit/{accountId}}. */
     @EventHandler
-    public void on(MoneyCreditedEvent event) {
+    public void on(MoneyCreditedEvent event, @SequenceNumber long sequenceNumber) {
         log.info("Handling MoneyCreditedEvent [{}]", event);
-        AccountEntity entity = findOrThrow(event.getId());
-        entity.setAccountBalance(entity.getAccountBalance() + event.getCreditAmount());
-        entity.setCurrency(event.getCurrency());
-        accountRepository.save(entity);
-
-        // Notify subscription query subscribers
-        queryUpdateEmitter.emit(
-                AccountDetailsQuery.class,
-                query -> query.id().equals(event.getId()),
-                entity);
+        update(event.getId(), sequenceNumber,
+                account -> account.setAccountBalance(account.getAccountBalance() + event.getCreditAmount()))
+                .ifPresent(account -> queryUpdateEmitter.emit(
+                        AccountDetailsQuery.class,
+                        query -> query.id().equals(event.getId()),
+                        account));
     }
 
-    /** Handles the event. */
+    /** Also notifies the subscribers of {@code /notify/debit/{accountId}}. */
     @EventHandler
-    public void on(MoneyDebitedEvent event) {
+    public void on(MoneyDebitedEvent event, @SequenceNumber long sequenceNumber) {
         log.info("Handling MoneyDebitedEvent [{}]", event);
-        AccountEntity entity = findOrThrow(event.getId());
-        entity.setAccountBalance(entity.getAccountBalance() - event.getDebitAmount());
-        entity.setCurrency(event.getCurrency());
-        accountRepository.save(entity);
+        update(event.getId(), sequenceNumber,
+                account -> account.setAccountBalance(account.getAccountBalance() - event.getDebitAmount()))
+                .ifPresent(account -> queryUpdateEmitter.emit(
+                        MoneyDebitNotifier.class,
+                        notifier -> notifier.id().equals(event.getId()),
+                        account));
+    }
 
-        // Notify /notify/debit/{accountId} subscribers
-        queryUpdateEmitter.emit(
-                MoneyDebitNotifier.class,
-                notifier -> notifier.id().equals(event.getId()),
-                entity);
+    /**
+     * Applies one event to the account's row, unless the row already contains it: RabbitMQ delivers
+     * at least once, so the same event can arrive again. Empty means it was skipped.
+     */
+    private Optional<AccountEntity> update(String id, long sequenceNumber, Consumer<AccountEntity> change) {
+        AccountEntity account = accountRepository.findById(id)
+                .orElseThrow(() -> new IllegalStateException("Account [" + id + "] not found in read-model"));
+        if (sequenceNumber <= account.getLastSequenceNumber()) {
+            log.info("Event {} of account [{}] is already applied: skipped", sequenceNumber, id);
+            return Optional.empty();
+        }
+        change.accept(account);
+        account.setLastSequenceNumber(sequenceNumber);
+        return Optional.of(accountRepository.save(account));
     }
 
     // ── Query handlers ────────────────────────────────────────────────────────
@@ -115,24 +120,13 @@ public class AccountEventHandler {
                 .accountBalance(entity.getAccountBalance() + 10)
                 .currency(entity.getCurrency())
                 .status(entity.getStatus())
+                .lastSequenceNumber(entity.getLastSequenceNumber())
                 .build();
     }
 
-    /** Handles. */
+    /** Initial result of the debit subscription query. */
     @QueryHandler
     public AccountEntity handle(MoneyDebitNotifier notifier) {
         return accountRepository.findById(notifier.id()).orElse(new AccountEntity());
-    }
-
-    /** Handles reset. */
-    @ResetHandler
-    public void onReset() {
-        log.info("Resetting query-side projection — clearing account_details table");
-        accountRepository.deleteAll();
-    }
-
-    private AccountEntity findOrThrow(String id) {
-        return accountRepository.findById(id)
-                .orElseThrow(() -> new IllegalStateException("Account [" + id + "] not found in read-model"));
     }
 }

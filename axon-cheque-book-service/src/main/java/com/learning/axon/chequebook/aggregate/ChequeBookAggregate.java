@@ -4,14 +4,17 @@ import com.learning.axon.chequebook.exception.CancelIssuedChequeBookException;
 import com.learning.axon.shared.commands.CancelIssuedChequeBookCommand;
 import com.learning.axon.shared.commands.IssueChequeBookCommand;
 import com.learning.axon.shared.enums.Status;
+import com.learning.axon.shared.events.ChequeBookCancelledEvent;
 import com.learning.axon.shared.events.ChequeBookIssuedEvent;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.axonframework.commandhandling.CommandHandler;
 import org.axonframework.eventsourcing.EventSourcingHandler;
+import org.axonframework.modelling.command.AggregateCreationPolicy;
 import org.axonframework.modelling.command.AggregateIdentifier;
 import org.axonframework.modelling.command.AggregateLifecycle;
+import org.axonframework.modelling.command.CreationPolicy;
 import org.axonframework.spring.stereotype.Aggregate;
 
 /**
@@ -20,7 +23,7 @@ import org.axonframework.spring.stereotype.Aggregate;
  *
  * <p>Toggle {@code failure = true} to simulate a saga rollback scenario.
  */
-@Data
+@Getter
 @Slf4j
 @Aggregate
 @NoArgsConstructor
@@ -38,15 +41,28 @@ public class ChequeBookAggregate {
 
     @CommandHandler
     public ChequeBookAggregate(IssueChequeBookCommand cmd) {
-        log.info("Issuing cheque book for account [{}]", cmd.getAccountId());
+        if (failure) {
+            throw new CancelIssuedChequeBookException(
+                    "Simulated cheque book failure — triggering saga rollback");
+        }
+        log.info("Issuing cheque book [{}] for account [{}]", cmd.getChequeBookId(), cmd.getAccountId());
         AggregateLifecycle.apply(
                 new ChequeBookIssuedEvent(cmd.getAccountId(), cmd.getDebitCardId(), cmd.getChequeBookId()));
     }
 
+    /**
+     * Compensating action. The saga also cancels when issuing failed, so the cheque book may not
+     * exist: CREATE_IF_MISSING records the cancellation anyway.
+     */
     @CommandHandler
-    public ChequeBookAggregate(CancelIssuedChequeBookCommand cmd) {
-        log.info("Rolling back cheque book issuance for account [{}]", cmd.getAccountId());
-        // Compensating action — fire a cancellation event if needed
+    @CreationPolicy(AggregateCreationPolicy.CREATE_IF_MISSING)
+    public void on(CancelIssuedChequeBookCommand cmd) {
+        if (status == Status.CHEQUE_BOOK_CANCELLED) {
+            return;
+        }
+        log.info("Cancelling cheque book [{}] of account [{}]", cmd.getChequeBookId(), cmd.getAccountId());
+        AggregateLifecycle.apply(new ChequeBookCancelledEvent(
+                cmd.getAccountId(), cmd.getDebitCardId(), cmd.getChequeBookId()));
     }
 
     @EventSourcingHandler
@@ -55,12 +71,13 @@ public class ChequeBookAggregate {
         this.debitCardId = event.getDebitCardId();
         this.chequeBookId = event.getChequeBookId();
         this.status = Status.CHEQUE_BOOK_ISSUED;
+    }
 
-        if (failure) {
-            throw new CancelIssuedChequeBookException(
-                    "Simulated cheque book failure — triggering saga rollback");
-        }
-
-        log.info("Cheque book [{}] issued for account [{}]", chequeBookId, accountId);
+    @EventSourcingHandler
+    protected void on(ChequeBookCancelledEvent event) {
+        this.accountId = event.getAccountId();
+        this.debitCardId = event.getDebitCardId();
+        this.chequeBookId = event.getChequeBookId();
+        this.status = Status.CHEQUE_BOOK_CANCELLED;
     }
 }

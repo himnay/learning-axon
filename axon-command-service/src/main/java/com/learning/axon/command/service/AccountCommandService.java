@@ -6,9 +6,6 @@ import com.learning.axon.shared.models.MoneyDebitRequest;
 
 import java.util.concurrent.CompletableFuture;
 
-/**
- * GoF: Template Method — defines the algorithm skeleton; concrete impl in {@code AccountCommandServiceImpl}.
- */
 public interface AccountCommandService {
 
     String createAccount(AccountCreateRequest request);

@@ -1,6 +1,9 @@
 package com.learning.axon.command.integration;
 
+import com.learning.axon.command.aggregate.AccountAggregate;
 import com.learning.axon.command.projection.AccountActivityProjection;
+import com.learning.axon.shared.enums.Status;
+import org.axonframework.eventsourcing.eventstore.EventStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,6 +39,9 @@ class CommandServiceIntegrationTest {
 
     @Autowired
     private AccountActivityProjection projection;
+
+    @Autowired
+    private EventStore eventStore;
 
     private RestClient client;
 
@@ -83,6 +89,49 @@ class CommandServiceIntegrationTest {
                 .exchange((req, res) -> HttpStatus.valueOf(res.getStatusCode().value()));
 
         assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("a request the server cannot read or find is the client's error, not a 500")
+    void unreadableOrUnknownRequest_shouldReturn4xx() {
+        HttpStatus malformed = client.post().uri("/bank-accounts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{ not json")
+                .exchange((req, res) -> HttpStatus.valueOf(res.getStatusCode().value()));
+        HttpStatus unknownPath = client.get().uri("/no-such-path")
+                .exchange((req, res) -> HttpStatus.valueOf(res.getStatusCode().value()));
+
+        assertThat(malformed).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(unknownPath).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("crediting another currency than the account's is rejected with 400")
+    void creditInOtherCurrency_shouldReturn400() {
+        String accountId = createAccount(500.0, "EUR");
+
+        HttpStatus status = client.put().uri("/bank-accounts/credits/{id}", accountId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("creditAmount", 10.0, "currency", "JPY"))
+                .exchange((req, res) -> HttpStatus.valueOf(res.getStatusCode().value()));
+
+        assertThat(status).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("the stored snapshot can be read back as the aggregate's state")
+    void snapshot_restoresAggregateState() {
+        String accountId = createAccount(500.0, "EUR");
+        credit(accountId, 10.0);                         // 3rd event: snapshot threshold (3) reached
+
+        // readEvents(id) starts at the latest snapshot, exactly like loading the aggregate does
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(eventStore.readEvents(accountId).next().getPayload())
+                        .isInstanceOfSatisfying(AccountAggregate.class, account -> {
+                            assertThat(account.getAccountBalance()).isEqualTo(510.0);
+                            assertThat(account.getCurrency()).isEqualTo("EUR");
+                            assertThat(account.getStatus()).isEqualTo(Status.ACTIVATED);
+                        }));
     }
 
     @Test

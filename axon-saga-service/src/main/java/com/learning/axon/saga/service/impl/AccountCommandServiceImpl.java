@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 /**
- * GoF: Template Method — concrete implementation.
  * GoF: Chain of Responsibility — sends commands via CommandGateway → CommandBus.
  */
 @Slf4j

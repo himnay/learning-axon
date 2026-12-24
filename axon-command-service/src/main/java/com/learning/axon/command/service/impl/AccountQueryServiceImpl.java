@@ -8,9 +8,6 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * GoF: Template Method — concrete impl that reads directly from the Axon event store.
- */
 @Service
 @RequiredArgsConstructor
 public class AccountQueryServiceImpl implements AccountQueryService {

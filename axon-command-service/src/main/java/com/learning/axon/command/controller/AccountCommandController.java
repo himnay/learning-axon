@@ -31,14 +31,14 @@ public class AccountCommandController {
     private final EventProcessingConfiguration eventProcessingConfiguration;
     private final AccountActivityProjection accountActivityProjection;
 
-    /** Creates account. */
+    /** Answers with the new account id. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public String createAccount(@Valid @RequestBody AccountCreateRequest request) {
         return accountCommandService.createAccount(request);
     }
 
-    /** Returns the credit money. */
+    /** Asynchronous variant: the HTTP thread is free while the command is handled. */
     @PutMapping("/credits/{accountId}")
     public CompletableFuture<String> creditMoney(
             @PathVariable String accountId,
@@ -46,7 +46,7 @@ public class AccountCommandController {
         return accountCommandService.creditMoneyToAccount(accountId, request);
     }
 
-    /** Returns the debit money. */
+    /** Synchronous variant: the HTTP thread waits for the command handler. */
     @PutMapping("/debits/{accountId}")
     public String debitMoney(
             @PathVariable String accountId,
@@ -57,14 +57,17 @@ public class AccountCommandController {
     /**
      * Replays the event store into {@link AccountActivityProjection}: stop its Tracking Event
      * Processor, reset the token to the start of the stream, and start it again.
-     * GoF: Strategy — swaps processing strategy at runtime.
+     * The processor restarts even if the reset fails.
      */
     @PostMapping("/replay")
     public ResponseEntity<String> replay() {
         TrackingEventProcessor tep = trackingProcessor();
         tep.shutDown();
-        tep.resetTokens();
-        tep.start();
+        try {
+            tep.resetTokens();
+        } finally {
+            tep.start();
+        }
         return ResponseEntity.ok("Replay triggered");
     }
 

@@ -5,18 +5,19 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.net.URI;
 import java.util.NoSuchElementException;
 
 /**
  * GoF: Chain of Responsibility — maps query-side exceptions to RFC 9457 ProblemDetail.
+ * {@link ResponseEntityExceptionHandler} keeps the 4xx status of Spring's own exceptions.
  */
 @Slf4j
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    /** Handles not found. */
     @ExceptionHandler(NoSuchElementException.class)
     public ProblemDetail handleNotFound(NoSuchElementException ex) {
         log.warn("Resource not found: {}", ex.getMessage());
@@ -26,7 +27,7 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    /** Handles general. */
+    /** Anything unexpected: the details go to the log, not to the client. */
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGeneral(Exception ex) {
         log.error("Unhandled exception", ex);

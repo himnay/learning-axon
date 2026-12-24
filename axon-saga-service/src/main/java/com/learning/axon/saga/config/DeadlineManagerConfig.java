@@ -7,7 +7,7 @@ import org.axonframework.deadline.SimpleDeadlineManager;
 import org.springframework.context.annotation.Bean;
 
 /**
- * GoF: Factory Method — provides the DeadlineManager bean.
+ * Provides the DeadlineManager bean.
  * SimpleDeadlineManager fires deadlines in-memory (no persistence across restarts).
  * For durable deadlines swap in {@code DbSchedulerDeadlineManager}, {@code JobRunrDeadlineManager}
  * or {@code QuartzDeadlineManager}. Axon's own {@code Configuration} is injected (the legacy
@@ -16,7 +16,6 @@ import org.springframework.context.annotation.Bean;
 @org.springframework.context.annotation.Configuration
 public class DeadlineManagerConfig {
 
-    /** Defines the deadline manager bean. */
     @Bean
     public DeadlineManager deadlineManager(Configuration configuration) {
         return SimpleDeadlineManager.builder()

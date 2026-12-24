@@ -15,7 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Unit tests for AccountAggregate using Axon's AggregateTestFixture.
- * GoF: Template Method — fixture provides the testing protocol.
  */
 @DisplayName("AccountAggregate Unit Tests")
 class AccountAggregateTest {
@@ -56,6 +55,15 @@ class AccountAggregateTest {
                 .when(new CreditMoneyCommand("acc-3", 100.0, "EUR"))
                 .expectSuccessfulHandlerExecution()
                 .expectEvents(new MoneyCreditedEvent("acc-3", 100.0, "EUR"));
+    }
+
+    @Test
+    @DisplayName("should reject money in another currency than the account's")
+    void creditMoney_inOtherCurrency_shouldBeRejected() {
+        fixture.given(new AccountCreatedEvent("acc-6", 50.0, "EUR", Status.CREATED))
+                .when(new CreditMoneyCommand("acc-6", 100.0, "JPY"))
+                .expectException(IllegalArgumentException.class)
+                .expectNoEvents();
     }
 
     @Test

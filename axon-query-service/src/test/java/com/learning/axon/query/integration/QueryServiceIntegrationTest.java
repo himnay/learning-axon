@@ -64,6 +64,12 @@ class QueryServiceIntegrationTest {
     }
 
     @Test
+    @DisplayName("unknown path is 404, not 500")
+    void unknownPath_shouldReturn404() {
+        assertThat(statusOf("/no-such-path")).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     @DisplayName("projected account is served by the point-to-point query")
     void projectedAccount_isQueryable() {
         String id = openAccount(250.0);
@@ -90,7 +96,7 @@ class QueryServiceIntegrationTest {
                     .assertNext(initial -> assertThat(initial).extracting(AccountEntity::getId).containsExactly(id))
                     .verifyComplete();
             StepVerifier.create(result.updates())
-                    .then(() -> eventHandler.on(new MoneyCreditedEvent(id, 50.0, "EUR")))
+                    .then(() -> eventHandler.on(new MoneyCreditedEvent(id, 50.0, "EUR"), 1))
                     .assertNext(update -> assertThat(update.getAccountBalance()).isEqualTo(150.0))
                     .thenCancel()
                     .verify(Duration.ofSeconds(5));
@@ -110,7 +116,7 @@ class QueryServiceIntegrationTest {
                 ResponseTypes.instanceOf(AccountEntity.class));
         try {
             StepVerifier.create(result.updates())
-                    .then(() -> eventHandler.on(new MoneyDebitedEvent(id, 30.0, "EUR")))
+                    .then(() -> eventHandler.on(new MoneyDebitedEvent(id, 30.0, "EUR"), 1))
                     .assertNext(update -> assertThat(update.getAccountBalance()).isEqualTo(70.0))
                     .thenCancel()
                     .verify(Duration.ofSeconds(5));
@@ -139,7 +145,7 @@ class QueryServiceIntegrationTest {
 
     private String openAccount(double balance) {
         String id = UUID.randomUUID().toString();
-        eventHandler.on(new AccountCreatedEvent(id, balance, "EUR", Status.CREATED));
+        eventHandler.on(new AccountCreatedEvent(id, balance, "EUR", Status.CREATED), 0);
         return id;
     }
 

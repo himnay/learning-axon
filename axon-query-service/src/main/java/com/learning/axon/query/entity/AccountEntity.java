@@ -14,7 +14,6 @@ import lombok.NoArgsConstructor;
 
 /**
  * JPA read-model entity — the query-side projection maintained by event handlers.
- * GoF: Singleton (managed as Spring bean via JPA repositories).
  */
 @Data
 @Entity
@@ -37,4 +36,11 @@ public class AccountEntity {
     @Column(name = "status")
     @Enumerated(EnumType.STRING)
     private Status status;
+
+    /**
+     * Sequence number of the last account event applied to this row (the first event is 0). It
+     * identifies events that arrive twice, and shows how far the read model has come.
+     */
+    @Column(name = "last_sequence_number")
+    private long lastSequenceNumber;
 }

@@ -46,7 +46,7 @@ public class AmqpEventListener {
         return BindingBuilder.bind(eventsQueue).to(eventsExchange).with("#");
     }
 
-    /** Defines the account message source bean. */
+    /** Hands every message of the queue to the {@code amqpEvents} processor, on the listener's thread. */
     @Bean
     public SpringAMQPMessageSource accountMessageSource(AMQPMessageConverter messageConverter) {
         return new SpringAMQPMessageSource(messageConverter) {

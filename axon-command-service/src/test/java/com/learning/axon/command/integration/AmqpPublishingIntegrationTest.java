@@ -1,6 +1,7 @@
 package com.learning.axon.command.integration;
 
 import com.learning.axon.shared.events.AccountCreatedEvent;
+import org.axonframework.eventhandling.DomainEventMessage;
 import org.axonframework.eventhandling.EventMessage;
 import org.axonframework.extensions.amqp.eventhandling.AMQPMessageConverter;
 import org.junit.jupiter.api.DisplayName;
@@ -87,5 +88,9 @@ class AmqpPublishingIntegrationTest {
         assertThat(event).get()
                 .satisfies(e -> assertThat(e.getPayload()).isInstanceOfSatisfying(AccountCreatedEvent.class,
                         created -> assertThat(created.getId()).isEqualTo(accountId)));
+        assertThat(event).get()
+                .as("the sequence number, by which the query service recognises duplicates")
+                .isInstanceOfSatisfying(DomainEventMessage.class,
+                        e -> assertThat(e.getSequenceNumber()).isZero());
     }
 }

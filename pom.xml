@@ -18,8 +18,8 @@
     <name>learning-axon</name>
     <description>
         Axon Framework CQRS + Event Sourcing + Saga learning project.
-        Multi-module Maven project demonstrating Command, Observer, Template Method,
-        Builder, Factory, Strategy, Singleton and Chain-of-Responsibility GoF patterns.
+        Multi-module Maven project demonstrating Command, Observer, Builder, Factory,
+        Strategy and Chain-of-Responsibility GoF patterns.
     </description>
 
     <modules>

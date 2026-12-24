@@ -1,7 +1,7 @@
 # <span style="color:hsl(60,80%,50%)">Axon 5 migration — not started: blocked, evidence and recommendation</span>
 
 **Verdict: stay on Axon Framework 4.13 for now.** This repository holds no Axon 5 code: it
-builds with `axon-bom` 4.13.3 (which manages the 4.13.2 framework modules) on Spring Boot 4.1.1 and Java 27.
+builds with `axon-bom` 4.13.3 (which manages the 4.13.2 framework modules) on Spring Boot 4.1.2 and Java 27.
 Re-checked on 2026-09-28 against Maven Central and the Axon Framework 5.3.2 reference guide: Axon Framework 5
 is GA (`5.3.2`), but its core no longer has three things this repository is built around (sagas, the deadline
 manager and scatter-gather queries), and the AMQP extension still has no 5.x release. Migrating means

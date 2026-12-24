@@ -9,6 +9,7 @@ import com.learning.axon.shared.enums.Status;
 import com.learning.axon.shared.events.AccountActivatedEvent;
 import com.learning.axon.shared.events.AccountUpdatedEvent;
 import com.learning.axon.shared.events.ChequeBookIssuedEvent;
+import com.learning.axon.shared.events.DebitCardCancelledEvent;
 import com.learning.axon.shared.events.DebitCardIssuedEvent;
 import org.axonframework.test.matchers.Matchers;
 import org.axonframework.test.saga.SagaTestFixture;
@@ -24,7 +25,6 @@ import static org.hamcrest.Matchers.instanceOf;
 
 /**
  * Unit tests for AccountManagementSagaOrchestrator using Axon's SagaTestFixture.
- * GoF: Template Method — fixture provides the given/when/then testing protocol.
  */
 @DisplayName("AccountManagementSagaOrchestrator Unit Tests")
 class AccountManagementSagaOrchestratorTest {
@@ -120,6 +120,67 @@ class AccountManagementSagaOrchestratorTest {
                         Matchers.messageWithPayload(instanceOf(IssueDebitCardCommand.class)),
                         Matchers.messageWithPayload(instanceOf(CancelIssuedDebitCardCommand.class)),
                         Matchers.andNoMore()));
+    }
+
+    @Test
+    @DisplayName("should compensate both steps when the account cannot be completed")
+    void onAccountUpdateFailure_shouldCompensateBothSteps() {
+        failingCommand = AccountUpdateCommand.class;
+        fixture.givenAPublished(ACTIVATED);
+        String debitCardId = issued(IssueDebitCardCommand.class).getDebitCardId();
+        fixture.givenAPublished(new DebitCardIssuedEvent("acc-1", debitCardId))
+                .whenPublishingA(new ChequeBookIssuedEvent("acc-1", debitCardId,
+                        issued(IssueChequeBookCommand.class).getChequeBookId()))
+                .expectDispatchedCommandsMatching(Matchers.exactSequenceOf(
+                        Matchers.messageWithPayload(instanceOf(AccountUpdateCommand.class)),
+                        Matchers.messageWithPayload(instanceOf(CancelIssuedChequeBookCommand.class)),
+                        Matchers.messageWithPayload(instanceOf(CancelIssuedDebitCardCommand.class)),
+                        Matchers.andNoMore()));
+    }
+
+    @Test
+    @DisplayName("should end the saga once the debit card is cancelled")
+    void onDebitCardCancelled_shouldEndSaga() {
+        failingCommand = IssueDebitCardCommand.class;
+        fixture.givenAPublished(ACTIVATED)
+                .whenPublishingA(new DebitCardCancelledEvent("acc-1", issued(IssueDebitCardCommand.class).getDebitCardId()))
+                .expectActiveSagas(0);
+    }
+
+    @Test
+    @DisplayName("should cancel the cheque book too when the card was issued although its command failed")
+    void onDebitCardFailureAfterIssue_shouldCancelChequeBook() {
+        failingCommand = IssueDebitCardCommand.class;   // for example a timeout: the card exists all the same
+        fixture.givenAPublished(ACTIVATED);
+        String debitCardId = issued(IssueDebitCardCommand.class).getDebitCardId();
+        fixture.givenAPublished(new DebitCardIssuedEvent("acc-1", debitCardId))
+                .whenPublishingA(new DebitCardCancelledEvent("acc-1", debitCardId))
+                .expectActiveSagas(0)
+                .expectDispatchedCommandsMatching(Matchers.exactSequenceOf(
+                        Matchers.messageWithPayload(instanceOf(CancelIssuedChequeBookCommand.class)),
+                        Matchers.andNoMore()));
+        assertThat(issued(CancelIssuedChequeBookCommand.class).getChequeBookId())
+                .isEqualTo(issued(IssueChequeBookCommand.class).getChequeBookId());
+    }
+
+    @Test
+    @DisplayName("should not issue a second debit card when AccountActivatedEvent arrives twice")
+    void onAccountActivatedTwice_shouldIssueOneCard() {
+        fixture.givenAPublished(ACTIVATED)
+                .whenPublishingA(ACTIVATED)
+                .expectActiveSagas(1)
+                .expectNoDispatchedCommands();
+    }
+
+    @Test
+    @DisplayName("should not issue a second cheque book when DebitCardIssuedEvent arrives twice")
+    void onDebitCardIssuedTwice_shouldIssueOneChequeBook() {
+        fixture.givenAPublished(ACTIVATED);
+        DebitCardIssuedEvent cardIssued =
+                new DebitCardIssuedEvent("acc-1", issued(IssueDebitCardCommand.class).getDebitCardId());
+        fixture.givenAPublished(cardIssued)
+                .whenPublishingA(cardIssued)
+                .expectNoDispatchedCommands();
     }
 
     /** Last dispatched command of the given type. */

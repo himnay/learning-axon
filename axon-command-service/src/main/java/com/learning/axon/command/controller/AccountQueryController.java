@@ -14,7 +14,7 @@ public class AccountQueryController {
 
     private final AccountQueryService accountQueryService;
 
-    /** Lists events. */
+    /** Every stored event of the account, oldest first. */
     @GetMapping("/{accountId}/events")
     public List<Object> listEvents(@PathVariable String accountId) {
         return accountQueryService.listEventsForAccount(accountId);

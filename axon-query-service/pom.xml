@@ -15,7 +15,7 @@
     <description>
         CQRS Query side — consumes events from AMQP (RabbitMQ), builds a JPA read-model,
         and serves point-to-point, scatter-gather, and subscription queries.
-        GoF: Observer, Template Method, Singleton.
+        GoF: Observer, Strategy.
         Port 8085.
     </description>
 

@@ -2,7 +2,9 @@ package com.learning.axon.query.integration;
 
 import com.learning.axon.shared.enums.Status;
 import com.learning.axon.shared.events.AccountCreatedEvent;
-import org.axonframework.eventhandling.GenericEventMessage;
+import com.learning.axon.shared.events.AccountHeldEvent;
+import com.learning.axon.shared.events.MoneyCreditedEvent;
+import org.axonframework.eventhandling.GenericDomainEventMessage;
 import org.axonframework.extensions.amqp.eventhandling.AMQPMessage;
 import org.axonframework.extensions.amqp.eventhandling.AMQPMessageConverter;
 import org.junit.jupiter.api.DisplayName;
@@ -12,7 +14,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -71,23 +72,45 @@ class AmqpConsumingIntegrationTest {
     @DisplayName("AccountCreatedEvent published to the exchange is projected into account_details")
     void publishedEvent_isProjected() {
         String accountId = UUID.randomUUID().toString();
-        AMQPMessage amqp = messageConverter.createAMQPMessage(GenericEventMessage.asEventMessage(
-                new AccountCreatedEvent(accountId, 75.0, "EUR", Status.CREATED)));
+
+        publish(accountId, 0, new AccountCreatedEvent(accountId, 75.0, "EUR", Status.CREATED));
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(account(accountId)).containsEntry("accountBalance", 75.0).containsEntry("status", "CREATED"));
+    }
+
+    @Test
+    @DisplayName("an event that RabbitMQ delivers twice is applied once")
+    void redeliveredEvent_isAppliedOnce() {
+        String accountId = UUID.randomUUID().toString();
+        MoneyCreditedEvent credit = new MoneyCreditedEvent(accountId, 50.0, "EUR");
+
+        publish(accountId, 0, new AccountCreatedEvent(accountId, 75.0, "EUR", Status.CREATED));
+        publish(accountId, 1, credit);
+        publish(accountId, 1, credit);
+        publish(accountId, 2, new AccountHeldEvent(accountId, Status.HOLD));   // marks the end of the stream
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(account(accountId)).containsEntry("status", "HOLD"));
+        assertThat(account(accountId)).containsEntry("accountBalance", 125.0);
+    }
+
+    /** Publishes the way the command service does: a domain event that carries its sequence number. */
+    private void publish(String accountId, long sequenceNumber, Object event) {
+        AMQPMessage amqp = messageConverter.createAMQPMessage(
+                new GenericDomainEventMessage<>("AccountAggregate", accountId, sequenceNumber, event));
         rabbitTemplate.execute(channel -> {
             channel.basicPublish("axon.event.sourcing.topic", amqp.getRoutingKey(),
                     amqp.isMandatory(), amqp.isImmediate(), amqp.getProperties(), amqp.getBody());
             return null;
         });
+    }
 
-        RestClient client = RestClient.create("http://localhost:" + port);
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-            HttpStatus status = client.get().uri("/bank-accounts/{id}", accountId)
-                    .exchange((req, res) -> HttpStatus.valueOf(res.getStatusCode().value()));
-            assertThat(status).isEqualTo(HttpStatus.OK);
-        });
-        Map<String, Object> account = client.get().uri("/bank-accounts/{id}", accountId)
-                .retrieve()
-                .body(new ParameterizedTypeReference<>() {});
-        assertThat(account).containsEntry("accountBalance", 75.0).containsEntry("status", "CREATED");
+    /** The account as the read model knows it; empty while it is unknown. */
+    private Map<String, Object> account(String accountId) {
+        return RestClient.create("http://localhost:" + port).get().uri("/bank-accounts/{id}", accountId)
+                .exchange((req, res) -> res.getStatusCode().is2xxSuccessful()
+                        ? res.bodyTo(new ParameterizedTypeReference<Map<String, Object>>() {})
+                        : Map.of());
     }
 }

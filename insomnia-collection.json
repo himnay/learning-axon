@@ -19,7 +19,8 @@
       "parentId": "wrk_learning_0000000000000000000000000001",
       "name": "Base Environment",
       "data": {
-        "host": "localhost"
+        "host": "localhost",
+        "account_id": ""
       },
       "created": 1784063187842,
       "modified": 1784063187842
@@ -55,7 +56,7 @@
       "parentId": "fld_learning_0000000000000000000000000003",
       "name": "GET /bank-accounts/{accountId}/events",
       "method": "GET",
-      "url": "http://{{ _.host }}:8080/bank-accounts/<accountId>/events",
+      "url": "http://{{ _.host }}:8080/bank-accounts/{{ _.account_id }}/events",
       "headers": [
         {
           "name": "Content-Type",
@@ -63,6 +64,23 @@
         }
       ],
       "metaSortKey": 100,
+      "created": 1784063187842,
+      "modified": 1784063187842
+    },
+    {
+      "_id": "req_learning_0000000000000000000000000018",
+      "_type": "request",
+      "parentId": "fld_learning_0000000000000000000000000003",
+      "name": "GET /bank-accounts/{accountId}/activity",
+      "method": "GET",
+      "url": "http://{{ _.host }}:8080/bank-accounts/{{ _.account_id }}/activity",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "metaSortKey": 150,
       "created": 1784063187842,
       "modified": 1784063187842
     },
@@ -84,7 +102,7 @@
       "modified": 1784063187842,
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \n}"
+        "text": "{\n  \"startingBalance\": 500,\n  \"currency\": \"USD\"\n}"
       }
     },
     {
@@ -110,7 +128,7 @@
       "parentId": "fld_learning_0000000000000000000000000003",
       "name": "PUT /bank-accounts/credits/{accountId}",
       "method": "PUT",
-      "url": "http://{{ _.host }}:8080/bank-accounts/credits/<accountId>",
+      "url": "http://{{ _.host }}:8080/bank-accounts/credits/{{ _.account_id }}",
       "headers": [
         {
           "name": "Content-Type",
@@ -122,7 +140,7 @@
       "modified": 1784063187842,
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \n}"
+        "text": "{\n  \"creditAmount\": 150,\n  \"currency\": \"USD\"\n}"
       }
     },
     {
@@ -131,7 +149,7 @@
       "parentId": "fld_learning_0000000000000000000000000003",
       "name": "PUT /bank-accounts/debits/{accountId}",
       "method": "PUT",
-      "url": "http://{{ _.host }}:8080/bank-accounts/debits/<accountId>",
+      "url": "http://{{ _.host }}:8080/bank-accounts/debits/{{ _.account_id }}",
       "headers": [
         {
           "name": "Content-Type",
@@ -143,7 +161,7 @@
       "modified": 1784063187842,
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \n}"
+        "text": "{\n  \"debitAmount\": 100,\n  \"currency\": \"USD\"\n}"
       }
     },
     {
@@ -160,7 +178,7 @@
       "parentId": "fld_learning_0000000000000000000000000010",
       "name": "GET /bank-accounts/notify/credit/{accountId}",
       "method": "GET",
-      "url": "http://{{ _.host }}:8085/bank-accounts/notify/credit/<accountId>",
+      "url": "http://{{ _.host }}:8085/bank-accounts/notify/credit/{{ _.account_id }}",
       "headers": [
         {
           "name": "Content-Type",
@@ -177,7 +195,7 @@
       "parentId": "fld_learning_0000000000000000000000000010",
       "name": "GET /bank-accounts/notify/debit/{accountId}",
       "method": "GET",
-      "url": "http://{{ _.host }}:8085/bank-accounts/notify/debit/<accountId>",
+      "url": "http://{{ _.host }}:8085/bank-accounts/notify/debit/{{ _.account_id }}",
       "headers": [
         {
           "name": "Content-Type",
@@ -194,7 +212,7 @@
       "parentId": "fld_learning_0000000000000000000000000010",
       "name": "GET /bank-accounts/scatter/{accountId}",
       "method": "GET",
-      "url": "http://{{ _.host }}:8085/bank-accounts/scatter/<accountId>",
+      "url": "http://{{ _.host }}:8085/bank-accounts/scatter/{{ _.account_id }}",
       "headers": [
         {
           "name": "Content-Type",
@@ -211,7 +229,7 @@
       "parentId": "fld_learning_0000000000000000000000000010",
       "name": "GET /bank-accounts/{accountId}",
       "method": "GET",
-      "url": "http://{{ _.host }}:8085/bank-accounts/<accountId>",
+      "url": "http://{{ _.host }}:8085/bank-accounts/{{ _.account_id }}",
       "headers": [
         {
           "name": "Content-Type",
@@ -228,7 +246,7 @@
       "parentId": "fld_learning_0000000000000000000000000010",
       "name": "GET /bank-accounts/{accountId}/details",
       "method": "GET",
-      "url": "http://{{ _.host }}:8085/bank-accounts/<accountId>/details",
+      "url": "http://{{ _.host }}:8085/bank-accounts/{{ _.account_id }}/details",
       "headers": [
         {
           "name": "Content-Type",
@@ -265,7 +283,7 @@
       "modified": 1784063187842,
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \n}"
+        "text": "{\n  \"startingBalance\": 1000,\n  \"currency\": \"EUR\"\n}"
       }
     }
   ]

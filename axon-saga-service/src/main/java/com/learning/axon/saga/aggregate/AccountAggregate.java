@@ -5,14 +5,13 @@ import com.learning.axon.shared.commands.AccountUpdateCommand;
 import com.learning.axon.shared.commands.CreateAccountCommand;
 import com.learning.axon.shared.enums.Status;
 import com.learning.axon.shared.events.*;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.axonframework.commandhandling.CommandHandler;
 import org.axonframework.deadline.DeadlineManager;
 import org.axonframework.deadline.annotation.DeadlineHandler;
 import org.axonframework.eventsourcing.EventSourcingHandler;
-import org.axonframework.messaging.MetaData;
 import org.axonframework.modelling.command.AggregateIdentifier;
 import org.axonframework.modelling.command.AggregateLifecycle;
 import org.axonframework.spring.stereotype.Aggregate;
@@ -22,9 +21,9 @@ import java.time.Duration;
 /**
  * GoF: Command — handles CreateAccountCommand, AccountUpdateCommand, AccountInactiveCommand.
  * GoF: Observer — reacts to stored events via @EventSourcingHandler.
- * Demonstrates Axon Deadline Manager for time-based compensating transactions.
+ * Demonstrates the Axon Deadline Manager: a message the aggregate sends to itself in the future.
  */
-@Data
+@Getter
 @Slf4j
 @Aggregate
 @NoArgsConstructor
@@ -39,26 +38,13 @@ public class AccountAggregate {
     private String currency;
     private Status status;
 
+    /** Every account is activated at once; {@code AccountActivatedEvent} starts the saga. */
     @CommandHandler
     public AccountAggregate(CreateAccountCommand cmd) {
         AggregateLifecycle.apply(
                 new AccountCreatedEvent(cmd.getId(), cmd.getAccountBalance(), cmd.getCurrency(), Status.CREATED));
-    }
-
-    @EventSourcingHandler
-    protected void on(AccountCreatedEvent event) {
-        this.accountId = event.getId();
-        this.accountBalance = event.getAccountBalance();
-        this.currency = event.getCurrency();
-        this.status = Status.CREATED;
         AggregateLifecycle.apply(
-                new AccountActivatedEvent(event.getId(), event.getAccountBalance(), event.getCurrency(), Status.ACTIVATED));
-    }
-
-    @EventSourcingHandler
-    protected void on(AccountActivatedEvent event) {
-        this.status = event.getStatus();
-        log.info("Account [{}] activated — SAGA will begin", accountId);
+                new AccountActivatedEvent(cmd.getId(), cmd.getAccountBalance(), cmd.getCurrency(), Status.ACTIVATED));
     }
 
     @CommandHandler
@@ -66,26 +52,38 @@ public class AccountAggregate {
         AggregateLifecycle.apply(new AccountUpdatedEvent(cmd.getAccountId(), cmd.getStatus()));
     }
 
-    @EventSourcingHandler
-    protected void on(AccountUpdatedEvent event) {
-        this.accountId = event.getId();
-        this.status = event.getStatus();
-        log.info("Account [{}] updated to status [{}] — SAGA completed", accountId, status);
-    }
-
-    /** Handles the event. */
+    /** Only schedules: the account becomes INACTIVE when the deadline fires. */
     @CommandHandler
     public void on(AccountInactiveCommand cmd, DeadlineManager deadlineManager) {
-        String deadlineId = deadlineManager.schedule(
-                Duration.ofSeconds(60), HOLD_DEADLINE, cmd.getAccountId());
-        AggregateLifecycle.apply(
-                new AccountInactiveEvent(cmd.getAccountId(), Status.INACTIVE),
-                MetaData.with(HOLD_DEADLINE, deadlineId));
+        deadlineManager.schedule(Duration.ofSeconds(60), HOLD_DEADLINE, cmd.getAccountId());
     }
 
-    /** Handles hold deadline. */
     @DeadlineHandler(deadlineName = HOLD_DEADLINE)
     public void onHoldDeadline(String accountId) {
-        log.info("Deadline fired for account [{}] — apply any expiry logic here", accountId);
+        log.info("Deadline fired for account [{}]", accountId);
+        AggregateLifecycle.apply(new AccountInactiveEvent(accountId, Status.INACTIVE));
+    }
+
+    @EventSourcingHandler
+    protected void on(AccountCreatedEvent event) {
+        this.accountId = event.getId();
+        this.accountBalance = event.getAccountBalance();
+        this.currency = event.getCurrency();
+        this.status = event.getStatus();
+    }
+
+    @EventSourcingHandler
+    protected void on(AccountActivatedEvent event) {
+        this.status = event.getStatus();
+    }
+
+    @EventSourcingHandler
+    protected void on(AccountUpdatedEvent event) {
+        this.status = event.getStatus();
+    }
+
+    @EventSourcingHandler
+    protected void on(AccountInactiveEvent event) {
+        this.status = event.getStatus();
     }
 }
