@@ -1,0 +1,16 @@
+sequenceDiagram
+    actor Client
+    participant Acc as Account
+    participant Saga
+    participant Card as Debit card
+    participant Book as Cheque book
+    Client->>Acc: open an account
+    Acc-->>Client: 201, account id
+    Acc-)Saga: AccountActivatedEvent
+    Saga->>Card: IssueDebitCardCommand
+    Card-)Saga: DebitCardIssuedEvent
+    Saga->>Book: IssueChequeBookCommand
+    Book-)Saga: ChequeBookIssuedEvent
+    Saga->>Acc: AccountUpdateCommand (COMPLETED)
+    Acc-)Saga: AccountUpdatedEvent
+    Note over Saga: ends

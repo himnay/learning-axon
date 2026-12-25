@@ -1,0 +1,19 @@
+sequenceDiagram
+    actor Client
+    participant Cmd as Command service
+    participant ES as Event store
+    participant MQ as RabbitMQ
+    participant Qry as Query service
+    Client->>Cmd: PUT /credits/{id}: 150 USD
+    Cmd->>ES: load the account's events
+    Note over Cmd: command handler accepts,<br/>applies MoneyCreditedEvent
+    Cmd->>ES: append event 2
+    Cmd-)MQ: publish event 2
+    Cmd->>ES: commit
+    Cmd-->>Client: 200 OK
+    Client->>Qry: GET /{id}
+    Qry-->>Client: balance 500, still the old one
+    MQ-)Qry: event 2
+    Note over Qry: row: balance 650,<br/>lastSequenceNumber 2
+    Client->>Qry: GET /{id}
+    Qry-->>Client: balance 650

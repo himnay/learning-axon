@@ -82,29 +82,7 @@ There are five Spring Boot services and one shared library:
 
 They form two separate groups:
 
-```mermaid
-flowchart LR
-    Client([Client])
-
-    subgraph A["Group 1: CQRS, works across processes"]
-        Cmd["axon-command-service<br/>AccountAggregate + event store"]
-        MQ[["RabbitMQ"]]
-        Qry["axon-query-service<br/>account_details table"]
-        Cmd -- "events" --> MQ -- "events" --> Qry
-    end
-
-    subgraph B["Group 2: saga, works in the tests"]
-        Saga["axon-saga-service<br/>AccountAggregate + saga"]
-        Card["axon-debit-card-service"]
-        Cheque["axon-cheque-book-service"]
-        Saga <-. "commands / events" .-> Card
-        Saga <-. "commands / events" .-> Cheque
-    end
-
-    Client -- "commands (HTTP)" --> Cmd
-    Client -- "queries (HTTP)" --> Qry
-    Client -- "open account (HTTP)" --> Saga
-```
+<img src="images/diagrams/readme-01-component-architecture.jpg" width="1000" alt="Component Architecture">
 
 **Group 1** is complete. The command service and the query service share no database and never call each other. They only have the events in common.
 
@@ -209,27 +187,7 @@ The query service keeps one table, `account_details`, with one row per account. 
 
 This is what happens when 150 USD are credited to our account:
 
-```mermaid
-sequenceDiagram
-    actor Client
-    participant Cmd as Command service
-    participant ES as Event store
-    participant MQ as RabbitMQ
-    participant Qry as Query service
-    Client->>Cmd: PUT /credits/{id}: 150 USD
-    Cmd->>ES: load the account's events
-    Note over Cmd: command handler accepts,<br/>applies MoneyCreditedEvent
-    Cmd->>ES: append event 2
-    Cmd-)MQ: publish event 2
-    Cmd->>ES: commit
-    Cmd-->>Client: 200 OK
-    Client->>Qry: GET /{id}
-    Qry-->>Client: balance 500, still the old one
-    MQ-)Qry: event 2
-    Note over Qry: row: balance 650,<br/>lastSequenceNumber 2
-    Client->>Qry: GET /{id}
-    Qry-->>Client: balance 650
-```
+<img src="images/diagrams/readme-02-from-a-command-to-a-query.jpg" width="1000" alt="From a command to a query">
 
 ### <span style="color:hsl(80,80%,50%)">The read model is always a little behind</span>
 
@@ -304,24 +262,7 @@ A **saga** replaces that transaction. It listens for events and answers each one
 
 `POST /bank-accounts` on the saga service creates the account. The client gets its answer immediately, and the saga works in the background:
 
-```mermaid
-sequenceDiagram
-    actor Client
-    participant Acc as Account
-    participant Saga
-    participant Card as Debit card
-    participant Book as Cheque book
-    Client->>Acc: open an account
-    Acc-->>Client: 201, account id
-    Acc-)Saga: AccountActivatedEvent
-    Saga->>Card: IssueDebitCardCommand
-    Card-)Saga: DebitCardIssuedEvent
-    Saga->>Book: IssueChequeBookCommand
-    Book-)Saga: ChequeBookIssuedEvent
-    Saga->>Acc: AccountUpdateCommand (COMPLETED)
-    Acc-)Saga: AccountUpdatedEvent
-    Note over Saga: ends
-```
+<img src="images/diagrams/readme-03-when-everything-works.jpg" width="1000" alt="When everything works">
 
 Every arrow into the saga is a [`@SagaEventHandler`][SagaEventHandler] method in `AccountManagementSagaOrchestrator`. The first one also carries [`@StartSaga`][StartSaga], and the last one calls [`SagaLifecycle.end()`][SagaLifecycle].
 
@@ -340,20 +281,7 @@ The card service knows nothing about sagas. It only repeats the id it was given.
 
 If the cheque book can't be issued, the customer must not keep a card for a half-opened account:
 
-```mermaid
-sequenceDiagram
-    participant Saga
-    participant Card as Debit card
-    participant Book as Cheque book
-    Note over Saga: the card has been issued
-    Saga->>Book: IssueChequeBookCommand
-    Book--xSaga: the command fails
-    Saga->>Book: CancelIssuedChequeBookCommand
-    Note over Book: stores ChequeBookCancelledEvent
-    Saga->>Card: CancelIssuedDebitCardCommand
-    Card-)Saga: DebitCardCancelledEvent
-    Note over Saga: ends, the account stays ACTIVATED
-```
+<img src="images/diagrams/readme-04-when-a-step-fails.jpg" width="977" alt="When a step fails">
 
 A database rollback makes a change disappear. Compensation doesn't: the card's event store now contains `DebitCardIssuedEvent` **and** `DebitCardCancelledEvent`. For a moment the card really existed, and other services may have seen it. That is what you give up when you replace one transaction with a saga.
 

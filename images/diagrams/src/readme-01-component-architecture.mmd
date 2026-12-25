@@ -1,0 +1,21 @@
+flowchart LR
+    Client([Client])
+
+    subgraph A["Group 1: CQRS, works across processes"]
+        Cmd["axon-command-service<br/>AccountAggregate + event store"]
+        MQ[["RabbitMQ"]]
+        Qry["axon-query-service<br/>account_details table"]
+        Cmd -- "events" --> MQ -- "events" --> Qry
+    end
+
+    subgraph B["Group 2: saga, works in the tests"]
+        Saga["axon-saga-service<br/>AccountAggregate + saga"]
+        Card["axon-debit-card-service"]
+        Cheque["axon-cheque-book-service"]
+        Saga <-. "commands / events" .-> Card
+        Saga <-. "commands / events" .-> Cheque
+    end
+
+    Client -- "commands (HTTP)" --> Cmd
+    Client -- "queries (HTTP)" --> Qry
+    Client -- "open account (HTTP)" --> Saga

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Saga
+    participant Card as Debit card
+    participant Book as Cheque book
+    Note over Saga: the card has been issued
+    Saga->>Book: IssueChequeBookCommand
+    Book--xSaga: the command fails
+    Saga->>Book: CancelIssuedChequeBookCommand
+    Note over Book: stores ChequeBookCancelledEvent
+    Saga->>Card: CancelIssuedDebitCardCommand
+    Card-)Saga: DebitCardCancelledEvent
+    Note over Saga: ends, the account stays ACTIVATED
