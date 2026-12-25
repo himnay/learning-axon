@@ -24,3 +24,7 @@ target/
 # OS
 .DS_Store
 Thumbs.db
+
+# logs of the applications, and the accepted Splunk terms
+**/logs/*
+!/logs/.gitkeep

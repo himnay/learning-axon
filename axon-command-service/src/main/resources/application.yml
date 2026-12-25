@@ -29,6 +29,10 @@ spring:
     virtual-host: /
 
 logging:
+  structured:
+    json:
+      add:
+        service: ${spring.application.name}   # to search by application in Splunk
   level:
     com.learning.axon: DEBUG
     org.axonframework: WARN
