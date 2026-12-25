@@ -5,17 +5,17 @@ flowchart LR
         Cmd["axon-command-service<br/>AccountAggregate + event store"]
         MQ[["RabbitMQ"]]
         Qry["axon-query-service<br/>account_details table"]
-        Cmd -- "events" --> MQ -- "events" --> Qry
+        Cmd -->|"2. events"| MQ -->|"3. events"| Qry
     end
 
     subgraph B["Group 2: saga, works in the tests"]
         Saga["axon-saga-service<br/>AccountAggregate + saga"]
         Card["axon-debit-card-service"]
         Cheque["axon-cheque-book-service"]
-        Saga <-. "commands / events" .-> Card
-        Saga <-. "commands / events" .-> Cheque
+        Saga <-.->|"2. commands / events"| Card
+        Saga <-.->|"3. commands / events"| Cheque
     end
 
-    Client -- "commands (HTTP)" --> Cmd
-    Client -- "queries (HTTP)" --> Qry
-    Client -- "open account (HTTP)" --> Saga
+    Client -->|"1. commands (HTTP)"| Cmd
+    Client -->|"4. queries (HTTP)"| Qry
+    Client -->|"1. open account (HTTP)"| Saga
