@@ -458,7 +458,7 @@ The last command answers:
 {"id": "34c80a28-…", "accountBalance": -350.0, "currency": "USD", "status": "HOLD", "lastSequenceNumber": 4}
 ```
 
-`docker compose up -d` without a service name also starts Axon Server, which nothing uses by default. PostgreSQL, equally optional, has its own file: `docker compose -f docker-compose.postgres.yml up -d --wait`.
+`docker compose up -d` without a service name also starts Axon Server, which nothing uses by default. PostgreSQL, equally optional, is the one installed on the machine (`localhost:5432`, `admin` / `admin`).
 
 ---
 
