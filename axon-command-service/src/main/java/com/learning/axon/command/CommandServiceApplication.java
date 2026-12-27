@@ -7,7 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 class CommandServiceApplication {
 
     /** Application entry point. */
-    public static void main(String[] args) {
+    static void main(String[] args) {
         SpringApplication.run(CommandServiceApplication.class, args);
     }
 }
