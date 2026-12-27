@@ -14,6 +14,11 @@ rewriting the saga service and replacing the transport, not bumping a version.
 <a id="what-does-axon-5-no-longer-have-that-this-repository-uses"></a>
 ## <span style="color:hsl(198,80%,58%)"><a name="h-00-what-does-axon-5-no-longer-have-that-this-repository-uses"><img src="images/icons/heading/MIGRATION-AXON5/00-what-does-axon-5-no-longer-have-that-this-repository-uses.svg" height="36" align="middle" alt="What does Axon 5 no longer have that this repository uses?"></a></span>
 
+<img src="images/tables/MIGRATION-AXON5/what-does-axon-5-no-longer-have-that-this-reposito.webp" width="860" alt="Table: What does Axon 5 no longer have that this repository uses? (@Saga AccountManagementSagaOrchestrator, tested with SagaTestFixture, DeadlineManager + @DeadlineHandler in the saga service's AccountAggregate, …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: What does Axon 5 no longer have that this repository uses? -->
 | This repository (Axon 4)                                                                               | Axon Framework 5.3.2                                                                                                                                                                                                                                                                     |
 |--------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `@Saga` `AccountManagementSagaOrchestrator`, tested with `SagaTestFixture`                             | "Axon Framework 5 has no `Saga` construct." An `axon-legacy` module, meant only to let running Axon 4 sagas finish, is "scheduled for 5.4.0". New processes are written as plain event handlers with your own state, or as Workflows (Axoniq Framework: commercial, currently a preview) |
@@ -23,11 +28,18 @@ rewriting the saga service and replacing the transport, not bumping a version.
 | Snapshots through `EventCountSnapshotTriggerDefinition`                                                | Restored in 5.1, but "no longer centered around `SnapshotTriggerDefinition`"                                                                                                                                                                                                             |
 | `org.axonframework:axon-server-connector` (excluded here, but the way to run the saga across services) | Moved to the commercial Axoniq Framework as `io.axoniq.framework:axon-server-connector`                                                                                                                                                                                                  |
 
+</details>
+
 <a id="what-was-checked-on-maven-central"></a>
 ## <span style="color:hsl(335,80%,58%)"><a name="h-00-what-was-checked-on-maven-central"><img src="images/icons/heading/MIGRATION-AXON5/00-what-was-checked-on-maven-central.svg" height="36" align="middle" alt="What was checked on Maven Central?"></a></span>
 
 Read `maven-metadata.xml` on `repo1.maven.org` for every coordinate involved:
 
+<img src="images/tables/MIGRATION-AXON5/read-maven-metadata-xml-on-repo1-maven-org-for-eve.webp" width="700" alt="Table: Read maven-metadata.xml on repo1.maven.org for every coordinate involved (org.axonframework:axon-bom, org.axonframework:axon-framework-bom, org.axonframework:axon-messaging / axon-eventsourcing / …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Read maven-metadata.xml on repo1.maven.org for every coordinate involved -->
 | Artifact                                                                     | Latest 4.x                          | Latest 5.x                 | Note                                           |
 |------------------------------------------------------------------------------|-------------------------------------|----------------------------|------------------------------------------------|
 | `org.axonframework:axon-bom`                                                 | 4.13.3 (manages the 4.13.2 modules) | —                          | Axon 5 has a new BOM, next row                 |
@@ -36,6 +48,8 @@ Read `maven-metadata.xml` on `repo1.maven.org` for every coordinate involved:
 | `org.axonframework.extensions.spring:axon-spring-boot-starter`               | —                                   | **5.3.2**                  | New coordinate for 5.x                         |
 | `org.axonframework:axon-spring-boot-starter`                                 | 4.13.2                              | `5.0.0-preview` (dead end) | Old coordinate; use the extensions one for 5.x |
 | `org.axonframework.extensions.amqp:axon-amqp`                                | **4.12.0**                          | *(none)*                   | **Blocker** — no 5.x                           |
+
+</details>
 
 <a id="what-would-the-migration-take"></a>
 ## <span style="color:hsl(113,80%,58%)"><a name="h-00-what-would-the-migration-take"><img src="images/icons/heading/MIGRATION-AXON5/00-what-would-the-migration-take.svg" height="36" align="middle" alt="What would the migration take?"></a></span>
@@ -60,6 +74,11 @@ The integration tests used to be `@Disabled`, blaming an Axon 4 `javax.persisten
 `jakarta.persistence` mismatch. **That rationale was false** — Axon 4.13 is Jakarta-based. The services
 failed to start, or silently misbehaved, for unrelated reasons, all fixed without Axon 5:
 
+<img src="images/tables/MIGRATION-AXON5/what-was-the-spring-boot-4-incompatibility-and-is.webp" width="1001" alt="Table: What was the &quot;Spring Boot 4 incompatibility&quot; — and is it fixed? (NoClassDefFoundError: com/fasterxml/jackson/datatype/jsr310/JavaTimeModule, &quot;key&quot; is null creating accountAggregateFactory, H2 Unknown data …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: What was the "Spring Boot 4 incompatibility" — and is it fixed? -->
 | Symptom                                                                      | Real cause                                                                                                                                               | Fix                                                                                                             |
 |------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
 | `NoClassDefFoundError: com/fasterxml/jackson/datatype/jsr310/JavaTimeModule` | Boot 4 ships Jackson 3 (`tools.jackson`); Axon 4's `JacksonSerializer` is Jackson 2                                                                      | Explicit `jackson-datatype-jsr310` in `axon-shared`                                                             |
@@ -68,6 +87,8 @@ failed to start, or silently misbehaved, for unrelated reasons, all fixed withou
 | No `AxonConfiguration` bean for the deadline manager                         | Legacy Spring `AxonConfiguration` bean is gone in 4.6+                                                                                                   | Inject `org.axonframework.config.Configuration`                                                                 |
 | `ForbiddenClassException` reading events (tests only)                        | Test profile used XStream, whose allow-list rejects domain classes                                                                                       | Test profile uses Jackson, like main                                                                            |
 | Command service never published an event to RabbitMQ (found 2026-09-28)      | `axon-amqp` 4.12's `@AutoConfigureAfter` names Boot 3's `RabbitAutoConfiguration` package, so its `@ConditionalOnBean(ConnectionFactory)` runs too early | `AmqpPublisherConfig` declares the `SpringAMQPPublisher`; both services declare the exchange, queue and binding |
+
+</details>
 
 <a id="recommendation"></a>
 ## <span style="color:hsl(28,80%,58%)"><a name="h-00-recommendation"><img src="images/icons/heading/MIGRATION-AXON5/00-recommendation.svg" height="36" align="middle" alt="Recommendation"></a></span>

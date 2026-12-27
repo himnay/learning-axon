@@ -35,6 +35,11 @@ Most applications keep one row per account and overwrite it. That is simple, but
 
 With event sourcing, the application never overwrites the balance. It stores each change as an **event**, a fact that is never modified. This is the history of the account we will follow:
 
+<img src="images/tables/README/event-sourcing-store-what-happened.webp" width="700" alt="Table: Event sourcing: store what happened (0, 1, 2, 3, 4)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Event sourcing: store what happened -->
 | No. | Event | Balance after it | Status after it |
 |---|---|---|---|
 | 0 | `AccountCreatedEvent` (500 USD) | 500 | `CREATED` |
@@ -42,6 +47,8 @@ With event sourcing, the application never overwrites the balance. It stores eac
 | 2 | `MoneyCreditedEvent` (150 USD) | 650 | `ACTIVATED` |
 | 3 | `MoneyDebitedEvent` (1000 USD) | -350 | `ACTIVATED` |
 | 4 | `AccountHeldEvent` | -350 | `HOLD` |
+
+</details>
 
 Only the first two columns are stored. The other two are calculated: read the events in order, and the current state comes out. The place where the events are stored is the **event store**. It only ever grows, so it is also a complete audit trail.
 
@@ -71,6 +78,11 @@ The two patterns fit together well, because the events the command side stores a
 
 There are five Spring Boot services and one shared library:
 
+<img src="images/tables/README/there-are-five-spring-boot-services-and-one-shared.webp" width="700" alt="Table: There are five Spring Boot services and one shared library (axon-command-service, axon-query-service, axon-saga-service, axon-debit-card-service, axon-cheque-book-service, axon-shared)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: There are five Spring Boot services and one shared library -->
 | Module | What it does | Port |
 |---|---|---|
 | `axon-command-service` | Command side: the `AccountAggregate`, its event store, and the publisher that sends events to RabbitMQ | 8080 |
@@ -79,6 +91,8 @@ There are five Spring Boot services and one shared library:
 | `axon-debit-card-service` | Takes part in the saga: issues and cancels debit cards | 8083 |
 | `axon-cheque-book-service` | Takes part in the saga: issues and cancels cheque books | 8090 |
 | `axon-shared` | The commands, events and queries the services exchange | — |
+
+</details>
 
 They form two separate groups:
 
@@ -221,12 +235,19 @@ The balance and the number are in the same row and are saved together, so they c
 
 Axon knows two ways to feed event handlers:
 
+<img src="images/tables/README/axon-knows-two-ways-to-feed-event-handlers.webp" width="700" alt="Table: Axon knows two ways to feed event handlers (Gets events by, Remembers its position in, Can replay, Used for)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Axon knows two ways to feed event handlers -->
 | | Tracking processor | Subscribing processor |
 |---|---|---|
 | Gets events by | reading the event store itself | being called for each event |
 | Remembers its position in | a token | nothing; here the RabbitMQ queue does it |
 | Can replay | yes | no |
 | Used for | `AccountActivityProjection`, the saga | `AccountEventHandler` |
+
+</details>
 
 The query service uses a subscribing processor, because its events come from a queue. `AmqpEventListener` declares the exchange, the queue and the binding, and hands each message to Axon through a [`SpringAMQPMessageSource`][SpringAMQPMessageSource]. In `application.yml` that source is connected to the processing group `amqpEvents`, the group `AccountEventHandler` belongs to.
 
@@ -236,12 +257,19 @@ On the other side, `AmqpPublisherConfig` creates the [`SpringAMQPPublisher`][Spr
 
 `AccountQueryController` shows the query styles Axon offers. In each, the controller sends a query object, and Axon finds the [`@QueryHandler`][QueryHandler] for it.
 
+<img src="images/tables/README/four-ways-to-ask.webp" width="700" alt="Table: Four ways to ask (Point-to-point, Subscription, Scatter-gather, No Axon at all)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Four ways to ask -->
 | Style | Endpoint | What happens |
 |---|---|---|
 | Point-to-point | `GET /{id}/details` | One handler answers |
 | Subscription | `GET /notify/credit/{id}`, `GET /notify/debit/{id}` | The connection stays open, and the client receives the account after every credit (or debit) |
 | Scatter-gather | `GET /scatter/{id}` | All handlers with the name `scatter-gather` answer, and the answers are collected for up to 10 seconds. There are two here; the second adds 10 to the balance so that you can tell them apart |
 | No Axon at all | `GET /{id}` | The controller's service reads the table directly |
+
+</details>
 
 The last one is a reminder that a simple lookup needs no query bus. The bus pays off with subscriptions, or when the handler runs in another process.
 
@@ -335,6 +363,11 @@ Nothing sends `AccountInactiveCommand` yet, so for now you only see this in `Acc
 
 `axon-shared` is a plain library with the messages all services use, and no business logic:
 
+<img src="images/tables/README/axon-shared-the-contract-between-services.webp" width="700" alt="Table: Axon-shared — The Contract Between Services (commands, events, queries, notifiers, models, enums)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Axon-shared — The Contract Between Services -->
 | Package | Contents |
 |---|---|
 | `commands` | Requests to change something. [`@TargetAggregateIdentifier`][TargetAggregateIdentifier] marks the id of the aggregate that should handle the command |
@@ -343,16 +376,25 @@ Nothing sends `AccountInactiveCommand` yet, so for now you only see this in `Acc
 | `models` | The JSON bodies of the REST endpoints, with validation rules |
 | `enums` | `Status`, used by every aggregate and by the read model |
 
+</details>
+
 ### <span style="color:hsl(20,80%,58%)">Changing an event class</span>
 
 Events are stored as JSON and stay in the event store for good. A changed class must still be able to read what the old class wrote:
 
+<img src="images/tables/README/changing-an-event-class.webp" width="700" alt="Table: Changing an event class (Add a field, Remove a field, Rename a field, Rename or move the class)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Changing an event class -->
 | Change to the class | Reading old events | Why |
 |---|---|---|
 | Add a field | works; the field is `null` or 0 | It is missing in the old JSON, so handlers must expect the empty value |
 | Remove a field | fails | Axon's JSON serializer rejects fields it doesn't know |
 | Rename a field | fails | The same: the old name is unknown |
 | Rename or move the class | **the event is silently skipped** | The full class name is stored with the event. Axon doesn't find the old name, no handler matches, and the balance is simply wrong |
+
+</details>
 
 Adding a field has a catch as well: a service that still has the old class fails on the new events. So update the services that read an event before the one that writes it.
 
@@ -428,6 +470,11 @@ All paths start with `/bank-accounts`. `insomnia-collection.json` contains the s
 
 **Command service, port 8080**
 
+<img src="images/tables/README/api-reference.webp" width="700" alt="Table: API Reference (POST /, PUT /credits/{id}, PUT /debits/{id}, GET /{id}/events, GET /{id}/activity, POST /replay, GET /status)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: API Reference -->
 | Request | Body | Purpose |
 |---|---|---|
 | `POST /` | `{"startingBalance": 500, "currency": "USD"}` | Create an account; answers with its id |
@@ -438,7 +485,13 @@ All paths start with `/bank-accounts`. `insomnia-collection.json` contains the s
 | `POST /replay` | | Rebuild that projection |
 | `GET /status` | | Position of its tracking processor |
 
+</details>
+
 **Query service, port 8085**
+
+<img src="images/tables/README/request-purpose.webp" width="700" alt="Table: Request, Purpose (GET /{id}, GET /{id}/details, GET /scatter/{id}, GET /notify/credit/{id}, GET /notify/debit/{id})">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
 
 | Request | Purpose |
 |---|---|
@@ -448,11 +501,19 @@ All paths start with `/bank-accounts`. `insomnia-collection.json` contains the s
 | `GET /notify/credit/{id}` | Stream (SSE) of the account after each credit |
 | `GET /notify/debit/{id}` | The same for debits |
 
+</details>
+
 **Saga service, port 8082**
+
+<img src="images/tables/README/request-body-purpose.webp" width="700" alt="Table: Request, Body, Purpose (POST /)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
 
 | Request | Body | Purpose |
 |---|---|---|
 | `POST /` | `{"startingBalance": 1000, "currency": "EUR"}` | Create an account and start the saga |
+
+</details>
 
 The command and query services report errors as `ProblemDetail` (RFC 9457): 400 for an invalid request, 404 for an unknown account. For an unexpected error, the answer is a 500 without details; those are only in the log.
 
@@ -492,12 +553,19 @@ Every service publishes its metrics at `/actuator/prometheus`. Prometheus and Gr
 docker compose --profile monitoring up -d
 ```
 
+<img src="images/tables/README/monitoring.webp" width="700" alt="Table: Monitoring (Prometheus, Grafana, RabbitMQ, Axon Server (optional))">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Monitoring -->
 | Tool | URL |
 |---|---|
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 (admin / admin) |
 | RabbitMQ | http://localhost:15672 (guest / guest) |
 | Axon Server (optional) | http://localhost:8024 |
+
+</details>
 
 Only `health`, `info`, `metrics` and `prometheus` are open, because the endpoints have no login. Endpoints such as `env` or `heapdump` would give away secrets.
 
@@ -525,6 +593,11 @@ Splunk reads the folder `logs` of this repo. `mvn spring-boot:run` always writes
 
 ### <span style="color:hsl(20,80%,58%)">Versions (as of 2026)</span>
 
+<img src="images/tables/README/versions-as-of-2026.webp" width="700" alt="Table: Versions (as of 2026) (Java, Spring Boot, Axon Framework, Axon AMQP extension, RabbitMQ, Testcontainers, Axon Server, PostgreSQL (optional))">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Versions (as of 2026) -->
 | Technology | Version |
 |---|---|
 | Java | 27 |
@@ -535,12 +608,19 @@ Splunk reads the folder `logs` of this repo. `mvn spring-boot:run` always writes
 | Testcontainers | 2.0.5 |
 | Axon Server, PostgreSQL (optional) | 2026.1.4, 17 |
 
+</details>
+
 Axon 5 is out, but its core has no sagas, no deadline manager and no scatter-gather, and there is no AMQP extension for it. [MIGRATION-AXON5.md](MIGRATION-AXON5.md) has the details, and also explains the problems Axon 4 had on Spring Boot 4, such as the two Jackson versions side by side.
 
 ### <span style="color:hsl(80,80%,50%)">Design patterns in the code</span>
 
 The comments in the code mark where a classic pattern (GoF, "Gang of Four") appears:
 
+<img src="images/tables/README/design-patterns-in-the-code.webp" width="700" alt="Table: Design patterns in the code (Command, Observer, Chain of Responsibility, Strategy, Factory Method, Builder)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Design patterns in the code -->
 | Pattern | Where |
 |---|---|
 | Command | The command classes: a request turned into an object that can be sent and handled elsewhere |
@@ -549,6 +629,8 @@ The comments in the code mark where a classic pattern (GoF, "Gang of Four") appe
 | Strategy | Exchangeable parts: the snapshot trigger, and tracking or subscribing processors |
 | Factory Method | [`SpringPrototypeAggregateFactory`][SpringPrototypeAggregateFactory] creates the empty aggregate before its events are run |
 | Builder | Lombok's [`@Builder`][Builder] on the saga's commands |
+
+</details>
 
 ### <span style="color:hsl(300,70%,60%)">Further reading</span>
 
